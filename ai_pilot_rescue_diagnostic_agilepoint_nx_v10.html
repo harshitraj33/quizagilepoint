@@ -1,0 +1,2650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Pilot Rescue Diagnostic — AgilePoint NX v10</title>
+  <meta name="description" content="Free 2-minute enterprise diagnostic to identify what is blocking your AI pilot from production sign-off and generate a printable AI Governance Gap Memo." />
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & RESET (Zero external dependencies)
+       ===================================================================== */
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --surface-muted: #F1F5F9;
+      --navy: #0F172A;
+      --navy-mid: #1E293B;
+      --slate: #334155;
+      --slate-muted: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --sky: #0EA5E9;
+      --teal: #0284C7;
+      --teal-dark: #0369A1;
+      --sky-soft: #F0F9FF;
+      --sky-border: #BAE6FD;
+
+      --emerald: #10B981;
+      --emerald-dark: #059669;
+      --emerald-soft: #ECFDF5;
+      --emerald-border: #A7F3D0;
+
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --amber-border: #FDE68A;
+
+      --rose: #E11D48;
+      --rose-soft: #FFF1F2;
+      --rose-border: #FECDD3;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 20px -6px rgba(15, 23, 42, 0.10), 0 2px 6px -2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 38px -12px rgba(15, 23, 42, 0.20);
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--navy);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+    }
+
+    a {
+      color: var(--teal);
+      text-decoration: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* =====================================================================
+       STICKY TOP HEADER
+       ===================================================================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .brand-text {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .nx-badge {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--teal-dark);
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* =====================================================================
+       BUTTONS
+       ===================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border-radius: 7px;
+    }
+
+    .btn-lg {
+      padding: 14px 26px;
+      font-size: 15.5px;
+      border-radius: 10px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--sky) 0%, var(--teal) 100%);
+      color: #FFFFFF;
+      box-shadow: 0 2px 6px rgba(2, 132, 199, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--teal) 0%, var(--teal-dark) 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.32);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--navy);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-xs);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+      border-color: #94A3B8;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--slate);
+      border-color: transparent;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-muted);
+      color: var(--navy);
+    }
+
+    .btn-white {
+      background: #FFFFFF;
+      color: var(--navy);
+      border-color: #FFFFFF;
+      font-weight: 700;
+    }
+
+    .btn-white:hover {
+      background: #F1F5F9;
+      transform: translateY(-1px);
+    }
+
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.08);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.26);
+    }
+
+    .btn-outline-light:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.48);
+    }
+
+    /* =====================================================================
+       LAYOUT & VIEW TRANSITIONS
+       ===================================================================== */
+    .main {
+      flex: 1;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      animation: viewFade 0.28s ease-out;
+    }
+
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =====================================================================
+       VIEW 1: INTRO / HERO
+       ===================================================================== */
+    .hero-card {
+      padding: 48px 36px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #FFFFFF 0%, #F8FBFF 100%);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .hero-badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sky);
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4.5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--navy);
+      max-width: 760px;
+      margin: 0 auto 16px;
+    }
+
+    .hero-subtitle {
+      font-size: clamp(15px, 2vw, 17.5px);
+      color: var(--slate);
+      max-width: 680px;
+      margin: 0 auto 24px;
+      line-height: 1.6;
+    }
+
+    .hero-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .highlight-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .hero-thesis {
+      margin-top: 22px;
+      font-size: 12.5px;
+      color: var(--slate-muted);
+      font-weight: 500;
+    }
+
+    .hero-thesis strong {
+      color: var(--navy);
+    }
+
+    .pillars-preview {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .pillar-mini {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .pillar-mini-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--teal-dark);
+      margin-bottom: 6px;
+    }
+
+    .pillar-mini-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13.5px;
+      color: var(--slate);
+      font-weight: 500;
+    }
+
+    .pillar-mini-list li {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pillar-num {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      color: var(--teal-dark);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* =====================================================================
+       VIEW 2: QUIZ
+       ===================================================================== */
+    .quiz-shell {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .quiz-progress-card {
+      padding: 16px 22px;
+      margin-bottom: 18px;
+    }
+
+    .quiz-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .quiz-step-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .quiz-pillar-tag {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--teal-dark);
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--sky) 0%, var(--teal) 100%);
+      border-radius: 999px;
+      width: 16.66%;
+      transition: width 0.3s ease;
+    }
+
+    .step-dots {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .step-dot {
+      flex: 1;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--slate-muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-dot.completed {
+      background: var(--emerald-soft);
+      border-color: var(--emerald-border);
+      color: var(--emerald-dark);
+    }
+
+    .step-dot.current {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .step-dot:disabled {
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .question-card {
+      padding: 30px 30px 26px;
+    }
+
+    .question-heading {
+      font-size: clamp(20px, 2.8vw, 25px);
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--navy);
+      letter-spacing: -0.015em;
+      margin-bottom: 8px;
+    }
+
+    .question-subtitle {
+      font-size: 14.5px;
+      color: var(--slate-muted);
+      margin-bottom: 22px;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      padding: 15px 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--navy);
+      font-size: 14.5px;
+      font-weight: 500;
+      line-height: 1.45;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn:hover {
+      border-color: var(--sky);
+      background: var(--sky-soft);
+    }
+
+    .option-btn:focus-visible {
+      outline: 2px solid var(--sky);
+      outline-offset: 2px;
+    }
+
+    .option-btn.selected {
+      border-color: var(--teal);
+      background: var(--sky-soft);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14);
+      font-weight: 600;
+    }
+
+    .option-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--slate);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.15s ease;
+    }
+
+    .option-btn.selected .option-letter {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+
+    /* Instant Doubt-Clearing Panel */
+    .insight-panel {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #F0F9FF 0%, #FFFFFF 100%);
+      border: 1px solid var(--sky-border);
+      border-left: 4px solid var(--sky);
+      display: none;
+    }
+
+    .insight-panel.visible {
+      display: block;
+      animation: insightIn 0.25s ease-out;
+    }
+
+    @keyframes insightIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .insight-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--teal-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 8px;
+    }
+
+    .insight-body {
+      font-size: 14px;
+      color: var(--slate);
+      line-height: 1.58;
+      margin-bottom: 10px;
+    }
+
+    .insight-agilepoint {
+      font-size: 13.5px;
+      color: var(--navy);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      line-height: 1.5;
+    }
+
+    .insight-agilepoint strong {
+      color: var(--teal-dark);
+    }
+
+    .quiz-nav {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .quiz-nav-hint {
+      font-size: 12.5px;
+      color: var(--slate-muted);
+    }
+
+    /* =====================================================================
+       VIEW 3: RESULTS / GAP MEMO
+       ===================================================================== */
+    .memo-header-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 12.5px;
+      color: var(--slate);
+    }
+
+    .memo-meta-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .memo-meta-group strong {
+      color: var(--navy);
+    }
+
+    .memo-disclaimer-inline {
+      font-size: 12px;
+      color: var(--slate-muted);
+      font-style: italic;
+    }
+
+    /* Summary Grid */
+    .results-hero {
+      padding: 28px;
+      margin-bottom: 20px;
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .gauge-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .gauge-svg {
+      width: 172px;
+      height: 172px;
+    }
+
+    .gauge-track {
+      fill: none;
+      stroke: #E2E8F0;
+      stroke-width: 13;
+    }
+
+    .gauge-progress {
+      fill: none;
+      stroke-width: 13;
+      stroke-linecap: round;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+      transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease;
+    }
+
+    .gauge-score {
+      font-size: 38px;
+      font-weight: 800;
+      fill: var(--navy);
+    }
+
+    .gauge-outof {
+      font-size: 12px;
+      font-weight: 600;
+      fill: var(--slate-muted);
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      border: 1px solid transparent;
+    }
+
+    .tier-rose { background: var(--rose-soft); color: var(--rose); border-color: var(--rose-border); }
+    .tier-amber { background: var(--amber-soft); color: var(--amber); border-color: var(--amber-border); }
+    .tier-teal { background: var(--sky-soft); color: var(--teal-dark); border-color: var(--sky-border); }
+    .tier-emerald { background: var(--emerald-soft); color: var(--emerald-dark); border-color: var(--emerald-border); }
+
+    .results-title {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      margin-bottom: 8px;
+    }
+
+    .results-summary {
+      font-size: 15px;
+      color: var(--slate);
+      line-height: 1.6;
+      margin-bottom: 18px;
+    }
+
+    .results-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    /* Section Titles */
+    .section-card {
+      padding: 24px 26px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+      margin-bottom: 4px;
+    }
+
+    .section-subtitle {
+      font-size: 13.5px;
+      color: var(--slate-muted);
+      margin-bottom: 18px;
+    }
+
+    /* Pillar Breakdown Bars */
+    .pillars-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pillar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .pillar-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pillar-row-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .pillar-row-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .status-chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .pillar-score-num {
+      font-weight: 700;
+      color: var(--navy);
+      min-width: 38px;
+      text-align: right;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Top Blockers Cards */
+    .blockers-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+
+    .blocker-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 3px solid var(--sky);
+    }
+
+    .blocker-card.risk-critical { border-top-color: var(--rose); }
+    .blocker-card.risk-partial { border-top-color: var(--amber); }
+    .blocker-card.risk-strong { border-top-color: var(--teal); }
+    .blocker-card.risk-governed { border-top-color: var(--emerald); }
+
+    .blocker-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .blocker-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .blocker-item-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--slate-muted);
+      margin-bottom: 2px;
+    }
+
+    .blocker-item-text {
+      font-size: 13px;
+      color: var(--slate);
+      line-height: 1.5;
+    }
+
+    .blocker-feature {
+      margin-top: auto;
+      padding: 9px 11px;
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      color: var(--navy);
+      line-height: 1.45;
+    }
+
+    .blocker-feature strong {
+      color: var(--teal-dark);
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 2px;
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      overflow: hidden;
+    }
+
+    .faq-trigger {
+      width: 100%;
+      padding: 14px 18px;
+      background: none;
+      border: none;
+      text-align: left;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      cursor: pointer;
+    }
+
+    .faq-trigger:hover {
+      background: var(--bg);
+    }
+
+    .faq-icon {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--surface-muted);
+      color: var(--slate);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+      background: var(--sky-soft);
+      color: var(--teal-dark);
+    }
+
+    .faq-content {
+      display: none;
+      padding: 0 18px 16px;
+      font-size: 13.5px;
+      color: var(--slate);
+      line-height: 1.6;
+      border-top: 1px solid transparent;
+    }
+
+    .faq-item.open .faq-content {
+      display: block;
+    }
+
+    /* CTA Banner */
+    .cta-banner {
+      background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #0369A1 100%);
+      color: #FFFFFF;
+      border-radius: var(--radius-xl);
+      padding: 34px 32px;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .cta-eyebrow {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #7DD3FC;
+    }
+
+    .cta-title {
+      font-size: clamp(22px, 3vw, 28px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-top: 4px;
+    }
+
+    .cta-copy {
+      font-size: 15px;
+      color: #CBD5E1;
+      max-width: 680px;
+      line-height: 1.58;
+      margin-top: 6px;
+    }
+
+    .cta-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       FOOTER
+       ===================================================================== */
+    .footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12.5px;
+      color: var(--slate-muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    /* =====================================================================
+       MODALS
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeBg 0.18s ease-out;
+    }
+
+    @keyframes fadeBg {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius-xl);
+      width: 100%;
+      max-width: 580px;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      padding: 20px 24px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .modal-subtitle {
+      font-size: 13px;
+      color: var(--slate-muted);
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--slate);
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: var(--surface-muted);
+      color: var(--navy);
+    }
+
+    .modal-body {
+      padding: 20px 24px 24px;
+    }
+
+    .prefill-box {
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--sky-soft);
+      border: 1px solid var(--sky-border);
+      font-size: 12.5px;
+      color: var(--navy);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .prefill-box strong {
+      color: var(--teal-dark);
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      font-size: 14px;
+      color: var(--navy);
+      background: var(--surface);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.16);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .choice-chip {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--slate);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .choice-chip:hover {
+      border-color: var(--sky);
+      color: var(--teal-dark);
+    }
+
+    .choice-chip.selected {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--rose);
+      margin-top: 5px;
+      display: none;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
+    .demo-note {
+      margin-top: 12px;
+      font-size: 11.5px;
+      color: var(--slate-muted);
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .confirm-state {
+      text-align: center;
+      padding: 12px 4px;
+    }
+
+    .confirm-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--emerald-soft);
+      border: 2px solid var(--emerald);
+      color: var(--emerald-dark);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+    }
+
+    .code-box {
+      background: #0F172A;
+      color: #E2E8F0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      margin-bottom: 12px;
+      border: 1px solid #334155;
+    }
+
+    .embed-steps {
+      margin-top: 16px;
+      padding-left: 18px;
+      font-size: 13px;
+      color: var(--slate);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      line-height: 1.5;
+    }
+
+    .embed-steps code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-muted);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--navy);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--navy);
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       RESPONSIVE BREAKPOINTS
+       ===================================================================== */
+    @media (max-width: 820px) {
+      .pillars-preview {
+        grid-template-columns: 1fr;
+      }
+      .results-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .results-actions {
+        justify-content: center;
+      }
+      .blockers-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hero-card {
+        padding: 32px 20px;
+      }
+      .question-card {
+        padding: 22px 18px 20px;
+      }
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+      .cta-banner {
+        padding: 26px 20px;
+      }
+      .step-dots {
+        gap: 5px;
+      }
+      .step-dot {
+        font-size: 10.5px;
+      }
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .brand-title {
+        font-size: 14px;
+      }
+    }
+
+    /* =====================================================================
+       PRINT STYLES (Clean 1–2 page executive Gap Memo PDF)
+       ===================================================================== */
+    @media print {
+      @page {
+        margin: 0.5in;
+      }
+      html, body {
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+      }
+      .topbar,
+      .footer,
+      .results-actions,
+      .faq-section,
+      .cta-banner,
+      .modal-backdrop,
+      .toast,
+      #view-intro,
+      #view-quiz {
+        display: none !important;
+      }
+      .main {
+        max-width: 100%;
+        padding: 0;
+      }
+      #view-results {
+        display: block !important;
+      }
+      .card, .memo-header-strip, .blocker-card {
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+      .results-hero {
+        grid-template-columns: 165px 1fr;
+        padding: 18px;
+        gap: 20px;
+      }
+      .blockers-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .bar-fill, .gauge-progress, .tier-badge, .status-chip, .blocker-feature {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================
+       STICKY HEADER
+       =================================================================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 5.5V11.2C4 16.4 7.4 21.1 12 22.5C16.6 21.1 20 16.4 20 11.2V5.5L12 2Z" stroke="#38BDF8" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M9 12L11.2 14.2L15.5 9.8" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">AI Pilot Rescue Diagnostic</span>
+          <span class="nx-badge">AgilePoint NX v10</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-open-embed">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          Embed Code
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-header-restart">
+          Restart
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- =================================================================
+         VIEW 1: INTRO / HERO
+         ================================================================= -->
+    <section id="view-intro" class="view active" aria-labelledby="hero-heading">
+      <div class="card hero-card">
+        <div class="hero-badge">
+          <span class="hero-badge-dot" aria-hidden="true"></span>
+          Free 2-Minute Enterprise Diagnostic
+        </div>
+
+        <h1 id="hero-heading" class="hero-title">
+          Is Your AI Project Stuck in Pilot Purgatory?
+        </h1>
+
+        <p class="hero-subtitle">
+          Answer 6 quick questions to see what's blocking Legal, Security, or IT sign-off — clear up common governance doubts along the way, and get a printable 1-page Gap Memo for your CISO or CFO.
+        </p>
+
+        <div class="hero-highlights">
+          <span class="highlight-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            6 Plain-English Questions
+          </span>
+          <span class="highlight-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            Instant Doubt-Clearing Insights
+          </span>
+          <span class="highlight-pill">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284C7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            No Email Required for Your Score
+          </span>
+        </div>
+
+        <div>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-start-quiz">
+            Start the Diagnostic &rarr;
+          </button>
+        </div>
+
+        <p class="hero-thesis">
+          Core Architecture Thesis: <strong>"AI Proposes, AgilePoint Governs, Your Systems Execute."</strong>
+        </p>
+      </div>
+
+      <div class="pillars-preview" aria-label="Six diagnostic pillars covered">
+        <div class="pillar-mini">
+          <div class="pillar-mini-title">Controls &amp; Safety</div>
+          <ul class="pillar-mini-list">
+            <li><span class="pillar-num">1</span>Hallucinations &amp; Policy</li>
+            <li><span class="pillar-num">2</span>Human Approvals (HITL)</li>
+          </ul>
+        </div>
+        <div class="pillar-mini">
+          <div class="pillar-mini-title">Proof &amp; Connectivity</div>
+          <ul class="pillar-mini-list">
+            <li><span class="pillar-num">3</span>Audit Trails &amp; Compliance</li>
+            <li><span class="pillar-num">4</span>Legacy ERP/CRM Integration</li>
+          </ul>
+        </div>
+        <div class="pillar-mini">
+          <div class="pillar-mini-title">Flexibility &amp; Security</div>
+          <ul class="pillar-mini-list">
+            <li><span class="pillar-num">5</span>Vendor Lock-In &amp; Adaptability</li>
+            <li><span class="pillar-num">6</span>Data Residency &amp; Deployment</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 2: QUIZ (One question per screen)
+         ================================================================= -->
+    <section id="view-quiz" class="view" aria-labelledby="question-heading">
+      <div class="quiz-shell">
+        <div class="card quiz-progress-card">
+          <div class="quiz-progress-top">
+            <div class="quiz-step-label tabular" id="quiz-step-label">Question 1 of 6 &middot; 17%</div>
+            <div class="quiz-pillar-tag" id="quiz-pillar-tag">Intelligence Risk</div>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="17" id="quiz-progressbar">
+            <div class="progress-fill" id="quiz-progress-fill"></div>
+          </div>
+          <div class="step-dots" id="quiz-step-dots" aria-label="Jump to question"></div>
+        </div>
+
+        <div class="card question-card">
+          <h2 id="question-heading" class="question-heading"></h2>
+          <p id="question-subtitle" class="question-subtitle"></p>
+
+          <div class="options-list" id="options-list" role="radiogroup" aria-labelledby="question-heading"></div>
+
+          <!-- Instant Doubt-Clearing Card (revealed on option selection) -->
+          <div class="insight-panel" id="insight-panel" aria-live="polite">
+            <div class="insight-header">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              Clearing the Doubt
+            </div>
+            <p class="insight-body" id="insight-body"></p>
+            <div class="insight-agilepoint">
+              <strong>How AgilePoint Helps:</strong>
+              <span id="insight-agilepoint-text"></span>
+            </div>
+          </div>
+
+          <div class="quiz-nav">
+            <button type="button" class="btn btn-secondary" id="btn-quiz-back">&larr; Back</button>
+            <span class="quiz-nav-hint" id="quiz-nav-hint">Select an option to see the insight &amp; continue</span>
+            <button type="button" class="btn btn-primary hidden" id="btn-quiz-next">Next Question &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         VIEW 3: RESULTS / BOARD-READY GAP MEMO
+         ================================================================= -->
+    <section id="view-results" class="view" aria-labelledby="results-title">
+      <div class="memo-header-strip">
+        <div class="memo-meta-group">
+          <span><strong>Board-Ready AI Governance Gap Memo</strong></span>
+          <span>Prepared for: <strong>Your AI &amp; IT Leadership Team</strong></span>
+          <span>Date: <strong id="memo-date"></strong></span>
+        </div>
+        <span class="memo-disclaimer-inline">
+          Illustrative readiness score — not formal legal or ISO 42001 certification advice.
+        </span>
+      </div>
+
+      <!-- Score Gauge + Executive Summary -->
+      <div class="card results-hero">
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" viewBox="0 0 180 180" role="img" aria-label="Overall AI Governance Readiness Score">
+            <circle class="gauge-track" cx="90" cy="90" r="74"></circle>
+            <circle class="gauge-progress" id="gauge-progress" cx="90" cy="90" r="74" stroke-dasharray="464.96" stroke-dashoffset="464.96"></circle>
+            <text x="90" y="88" text-anchor="middle" class="gauge-score tabular" id="gauge-score-text">0</text>
+            <text x="90" y="110" text-anchor="middle" class="gauge-outof">OUT OF 100</text>
+          </svg>
+        </div>
+
+        <div>
+          <div class="tier-badge" id="tier-badge"></div>
+          <h2 class="results-title" id="results-title">Your AI Governance Gap Memo</h2>
+          <p class="results-summary" id="results-summary"></p>
+
+          <div class="results-actions">
+            <button type="button" class="btn btn-primary" id="btn-print-memo">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="6 9 6 2 18 2 18 9"></polyline>
+                <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                <rect x="6" y="14" width="12" height="8"></rect>
+              </svg>
+              Print / Save PDF
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-copy-memo">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              Copy Gap Summary
+            </button>
+            <button type="button" class="btn btn-ghost" id="btn-retake-quiz">
+              Retake Quiz
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6-Pillar Breakdown -->
+      <div class="card section-card">
+        <h3 class="section-title">Readiness Breakdown Across 6 Governance Pillars</h3>
+        <p class="section-subtitle">
+          How your current AI pilot measures up on the controls Legal, Security, and IT typically evaluate before production approval.
+        </p>
+        <div class="pillars-list" id="pillars-breakdown"></div>
+      </div>
+
+      <!-- Top Blockers & Fixes -->
+      <div class="card section-card">
+        <h3 class="section-title" id="blockers-section-title">Top Blockers &amp; How AgilePoint Fixes Them</h3>
+        <p class="section-subtitle" id="blockers-section-subtitle">
+          Focus on your lowest-scoring pillars first to clear production sign-off faster.
+        </p>
+        <div class="blockers-grid" id="blockers-grid"></div>
+      </div>
+
+      <!-- Executive FAQ Accordion -->
+      <div class="card section-card faq-section">
+        <h3 class="section-title">Still Have Doubts? Quick Executive FAQ</h3>
+        <p class="section-subtitle">Straight answers to the most common technical and governance questions from CIOs, CISOs, and ops leaders.</p>
+        <div class="faq-list" id="faq-list"></div>
+      </div>
+
+      <!-- Service Promotion / CTA Banner -->
+      <div class="cta-banner">
+        <div>
+          <div class="cta-eyebrow">AI Proposes, AgilePoint Governs, Your Systems Execute</div>
+          <h3 class="cta-title">Ready to Unstick Your AI Pilot?</h3>
+          <p class="cta-copy">
+            Walk through your exact Gap Memo with an AgilePoint Solutions Architect and map one stalled AI use case onto a governed, production-ready workflow — zero sales pressure.
+          </p>
+        </div>
+        <div class="cta-actions">
+          <button type="button" class="btn btn-white btn-lg" id="btn-open-booking">
+            Book a 15-Min Pilot Rescue Workshop
+          </button>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light" id="link-sandbox">
+            Try the Guardrail Sandbox &rarr;
+          </a>
+          <a href="#" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light" id="link-calculator">
+            Estimate Model-Switch Savings &rarr;
+          </a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    AgilePoint NX v10 &middot; AI Pilot Rescue Diagnostic &middot; Self-contained client-side tool (no answers leave your browser unless you submit a workshop request).
+  </footer>
+
+  <!-- ===================================================================
+       MODAL 1: BOOK A 15-MIN PILOT RESCUE WORKSHOP
+       =================================================================== -->
+  <div class="modal-backdrop" id="modal-booking" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="booking-modal-title">Book a 15-Min Pilot Rescue Workshop</h3>
+          <p class="modal-subtitle">Review your Gap Memo live with an AgilePoint Solutions Architect.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-booking" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="booking-form-wrap">
+          <div class="prefill-box" id="booking-prefill-box"></div>
+
+          <form id="booking-form" novalidate>
+            <div class="field">
+              <label for="booking-topic">Primary Focus Topic</label>
+              <select id="booking-topic"></select>
+            </div>
+
+            <div class="field">
+              <label>Preferred Day</label>
+              <div class="chip-group" id="booking-days">
+                <button type="button" class="choice-chip selected" data-value="Next Tue">Next Tue</button>
+                <button type="button" class="choice-chip" data-value="Next Wed">Next Wed</button>
+                <button type="button" class="choice-chip" data-value="Next Thu">Next Thu</button>
+                <button type="button" class="choice-chip" data-value="Next Fri">Next Fri</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Preferred Time Slot</label>
+              <div class="chip-group" id="booking-times">
+                <button type="button" class="choice-chip selected" data-value="10:00 AM">10:00 AM</button>
+                <button type="button" class="choice-chip" data-value="11:30 AM">11:30 AM</button>
+                <button type="button" class="choice-chip" data-value="2:00 PM">2:00 PM</button>
+                <button type="button" class="choice-chip" data-value="4:00 PM">4:00 PM</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="booking-name">Full Name *</label>
+                <input type="text" id="booking-name" placeholder="Jordan Patel" required />
+                <div class="field-error" id="err-name">Please enter your name.</div>
+              </div>
+              <div class="field">
+                <label for="booking-email">Work Email *</label>
+                <input type="email" id="booking-email" placeholder="jordan@company.com" required />
+                <div class="field-error" id="err-email">Please enter a valid work email.</div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="booking-company">Company / Optional Note</label>
+              <input type="text" id="booking-company" placeholder="Acme Global — Stuck on invoice approval pilot" />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px 18px;">
+              Request Workshop Slot
+            </button>
+            <p class="demo-note">
+              Demo booking preview — connect <code>CONFIG.bookingUrl</code> to a live Calendly or HubSpot scheduler when embedding on agilepoint.com.
+            </p>
+          </form>
+        </div>
+
+        <div class="confirm-state hidden" id="booking-confirm-wrap">
+          <div class="confirm-icon" aria-hidden="true">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </div>
+          <h4 class="modal-title" style="margin-bottom: 8px;">Workshop Request Captured!</h4>
+          <p class="results-summary" id="booking-confirm-summary" style="margin-bottom: 16px;"></p>
+          <button type="button" class="btn btn-secondary" data-close-modal="modal-booking">
+            Back to Gap Memo
+          </button>
+          <p class="demo-note">
+            Demo booking preview — connect <code>CONFIG.bookingUrl</code> to a live Calendly or HubSpot scheduler when embedding on agilepoint.com.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================
+       MODAL 2: EMBED CODE FOR WEB TEAM
+       =================================================================== -->
+  <div class="modal-backdrop" id="modal-embed" role="dialog" aria-modal="true" aria-labelledby="embed-modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="embed-modal-title">Embed on Your Website</h3>
+          <p class="modal-subtitle">Drop this self-contained diagnostic straight onto agilepoint.com or any CMS page.</p>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="modal-embed" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="code-box" id="embed-code-box"></div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-copy-embed">
+          Copy Embed Snippet
+        </button>
+
+        <ol class="embed-steps">
+          <li>Host <code>agilepoint_ai_pilot_rescue_quiz.html</code> on your web server or GitHub Pages, then paste the <code>&lt;iframe&gt;</code> snippet above into any CMS block.</li>
+          <li>Open the top of the <code>&lt;script&gt;</code> tag and set <code>CONFIG.bookingUrl</code> to your live Calendly or HubSpot scheduling link to redirect workshop clicks automatically.</li>
+          <li>Zero external CDN scripts or cookies are required—works cleanly inside strict enterprise CSP policies and prints directly to a clean executive PDF.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       EASY CONFIGURATION OBJECT (Edit these 4 lines to deploy anywhere)
+       ===================================================================== */
+    const CONFIG = {
+      bookingUrl: '',
+      sandboxUrl: 'https://harshitraj33.github.io/-Try-to-Break-Our-AI-Sandbox-challenge/',
+      calculatorUrl: 'https://harshitraj33.github.io/AI-Lock-In-Cost-Calculator/',
+      companyName: 'AgilePoint'
+    };
+
+    /* =====================================================================
+       EXACT 6 DIAGNOSTIC QUESTIONS & CONTENT
+       ===================================================================== */
+    const QUESTIONS = [
+      {
+        id: 'q1',
+        pillar: 'Intelligence Risk',
+        question: 'What stops your AI from making a wrong approval (like a bad refund or invoice) if it hallucinates?',
+        subtitle: "Think about what actually checks the AI's math and rules before anything moves.",
+        options: [
+          { score: 0, text: "Only the AI's system prompt (instructions tell it not to make mistakes)" },
+          { score: 33, text: 'Basic keyword or output filters in custom scripts' },
+          { score: 67, text: 'Manual spot-checks after the AI already takes action' },
+          { score: 100, text: 'Hard deterministic policy rules enforced before any system executes' }
+        ],
+        doubtText: 'System prompts are probabilistic—clever prompt injections or unexpected inputs can bypass them.',
+        agilepointHelp: 'AgilePoint places a deterministic workflow policy layer between the AI and your systems so AI proposes, AgilePoint governs, and systems only execute approved actions.',
+        whyBlocks: 'Security and Finance teams rarely approve probabilistic instructions alone for actions involving money, contracts, or system access.',
+        nextStep: 'Move critical thresholds (e.g., dollar limits, eligibility checks) out of the prompt and into a deterministic rule gate before execution.',
+        featureName: 'Deterministic Workflow Policy Layer',
+        featureDetail: 'Enforces hard business rules between AI agents and enterprise systems before any action executes.'
+      },
+      {
+        id: 'q2',
+        pillar: 'Execution Risk',
+        question: 'When an AI agent tries a high-risk action (over $500, vendor onboarding, IT access), what happens?',
+        subtitle: 'Consider how exceptions and approvals are handled today.',
+        options: [
+          { score: 0, text: 'It executes automatically with no pause or spending cap' },
+          { score: 33, text: 'Someone gets a manual email or chat ping with no formal tracking' },
+          { score: 67, text: 'Approval logic is hard-coded separately inside each bot' },
+          { score: 100, text: 'Automated human-in-the-loop (HITL) routing with SLA tracking & escalation' }
+        ],
+        doubtText: 'Rewriting approval rules inside every AI script breaks as teams scale.',
+        agilepointHelp: "AgilePoint's 30+ dynamic process patterns automatically pause risky actions, route them to the right approver, and adapt mid-flight when exceptions happen—without breaking audit trails.",
+        whyBlocks: 'Unpaused actions or untracked email pings expose operations to missed SLAs, unauthorized approvals, and fragile bot-by-bot code.',
+        nextStep: 'Standardize high-risk exception handling into a single reusable human-in-the-loop (HITL) approval flow with automatic escalation.',
+        featureName: '30+ Dynamic Process Patterns',
+        featureDetail: 'Pause risky actions, route approvals with SLA tracking, and adapt workflows mid-flight without losing audit continuity.'
+      },
+      {
+        id: 'q3',
+        pillar: 'Auditability & Compliance',
+        question: "If Legal or an auditor asks 'Why did the AI make that decision last month?', how fast can you prove it?",
+        subtitle: 'Compliance readiness often blocks production faster than model accuracy.',
+        options: [
+          { score: 0, text: "We can't—prompts, rules, and outcomes aren't logged together" },
+          { score: 33, text: 'Scattered chat logs across spreadsheets, Slack, and separate tools' },
+          { score: 67, text: "Technical developer logs exist, but Legal/Ops can't easily read them" },
+          { score: 100, text: 'One traceable audit record of prompt, policy rule, approver & outcome' }
+        ],
+        doubtText: 'Scattered logs fail compliance reviews.',
+        agilepointHelp: 'AgilePoint automatically captures end-to-end process history, policy triggers, and human sign-offs in one auditable record—supporting GDPR/HIPAA readiness and ISO 42001 AI governance workflows.',
+        whyBlocks: 'Without a single, readable chain of custody linking prompt, rule, approver, and outcome, Legal cannot sign off on regulated workflows.',
+        nextStep: 'Consolidate prompts, triggered policy IDs, human approvals, and final system outcomes into one searchable process record.',
+        featureName: 'End-to-End Auditable Process History',
+        featureDetail: 'Unifies policy triggers, AI context, and human sign-offs to support GDPR/HIPAA readiness and ISO 42001 AI governance workflows.'
+      },
+      {
+        id: 'q4',
+        pillar: 'Legacy Integration (ERP/CRM)',
+        question: 'How does your AI connect to core company systems like SAP, Salesforce, SharePoint, or internal databases?',
+        subtitle: 'Think about what IT Security thinks of how your AI touches live data.',
+        options: [
+          { score: 0, text: 'Manual copy-pasting or currently blocked by IT Security' },
+          { score: 33, text: 'Custom one-off API glue code maintained by developers' },
+          { score: 67, text: 'Unmonitored citizen-dev scripts or workflows with no central control' },
+          { score: 100, text: 'Governed middleware / MCP Server layer with role-based access control' }
+        ],
+        doubtText: 'Custom API glue code creates brittle maintenance debt and IT pushback.',
+        agilepointHelp: "AgilePoint's MCP Server lets employees and MCP-compatible AI agents trigger governed workflows across legacy ERPs and CRMs through natural chat—with full permissions and logging.",
+        whyBlocks: 'IT Security rightly restricts direct LLM credentials or fragile one-off scripts touching core ERP, CRM, or financial records.',
+        nextStep: 'Expose approved enterprise actions through a governed MCP/workflow layer with role-based permissions rather than raw API keys.',
+        featureName: 'AgilePoint MCP Server',
+        featureDetail: 'Lets employees and MCP-compatible AI agents trigger governed ERP/CRM workflows with centralized permissions and full logging.'
+      },
+      {
+        id: 'q5',
+        pillar: 'Vendor Lock-In & Adaptability',
+        question: 'If your current AI provider raises prices or changes policies tomorrow, how hard is it to switch models?',
+        subtitle: 'Consider whether your business workflows are hard-wired to one AI vendor.',
+        options: [
+          { score: 0, text: 'Locked in—switching means rebuilding our apps from scratch' },
+          { score: 33, text: 'Weeks of refactoring prompts, code, and connectors across repos' },
+          { score: 67, text: 'Provider-specific connectors scattered across separate projects' },
+          { score: 100, text: 'Vendor-neutral control layer—swap models without rebuilding core apps' }
+        ],
+        doubtText: 'Tightly coupling apps to one LLM creates costly rebuild risk.',
+        agilepointHelp: "AgilePoint's AI Control Tower isolates AI models behind a governed tier—supporting vendor-neutral REST & OpenAI-compatible LLMs as well as native connectors for OpenAI, Gemini, Claude, AWS Bedrock, Nvidia NIM, and Qwen.",
+        whyBlocks: 'Executives hesitate to scale pilots when pricing hikes, deprecations, or policy shifts could force expensive multi-app rewrites.',
+        nextStep: 'Decouple business workflow logic from specific model providers using a centralized, vendor-neutral AI control layer.',
+        featureName: 'AI Control Tower',
+        featureDetail: 'Isolates AI models behind one governed tier supporting REST/OpenAI-compatible LLMs plus native connectors for major providers.'
+      },
+      {
+        id: 'q6',
+        pillar: 'Data Residency & Deployment',
+        question: 'Where do your AI workflows and sensitive data need to run to satisfy your CISO?',
+        subtitle: 'Regulated teams often need strict control over where data lives.',
+        options: [
+          { score: 0, text: "Public SaaS only—Security hasn't approved sensitive data yet" },
+          { score: 33, text: 'Cloud-only with manual workarounds to strip confidential fields' },
+          { score: 67, text: 'Split environments with inconsistent security policies across teams' },
+          { score: 100, text: 'Flexible cloud, on-prem, or hybrid deployment with field-level encryption' }
+        ],
+        doubtText: 'Healthcare, Finance, Energy, and Government teams rarely allow uncontrolled public SaaS data flows.',
+        agilepointHelp: 'AgilePoint supports cloud, on-premise, or hybrid deployment with field-level encryption so sensitive fields stay under your control.',
+        whyBlocks: 'Data residency requirements and unencrypted sensitive fields frequently stall otherwise successful pilots during InfoSec review.',
+        nextStep: 'Confirm whether your workflow requires hybrid/on-prem hosting and apply field-level encryption to confidential attributes.',
+        featureName: 'Hybrid Deployment & Field-Level Encryption',
+        featureDetail: 'Run workflows in cloud, on-premise, or hybrid environments while protecting sensitive data fields with granular encryption.'
+      }
+    ];
+
+    const FAQS = [
+      {
+        q: 'Do we have to rip out our existing AI models, Salesforce, or SAP?',
+        a: 'No, AgilePoint sits between them as a governed layer connecting via MCP Server / connectors without replacing core ERPs or CRMs.'
+      },
+      {
+        q: 'Is this just another chatbot or low-code builder?',
+        a: 'No, chatbots guess and answer text; AgilePoint enforces deterministic workflows, field-level encryption, human approvals, and auditable execution underneath AI agents.'
+      },
+      {
+        q: 'Can we deploy AgilePoint on-premise or in a private cloud?',
+        a: 'Yes, cloud, on-premise, and hybrid options are supported for regulated environments.'
+      },
+      {
+        q: 'How does AgilePoint compare to building custom Python guardrails?',
+        a: 'Custom scripts work for one demo, but require ongoing code maintenance for approvals, UI forms, audit reports, and changing rules. AgilePoint provides a metadata-driven runtime where processes adapt live without rebuilding everything.'
+      },
+      {
+        q: 'Can we test it safely with fake data before touching production?',
+        a: 'Yes—start with a single pilot workflow using dummy records so Security and Ops can validate audit logs before connecting live systems.'
+      }
+    ];
+
+    /* =====================================================================
+       STATE
+       ===================================================================== */
+    const state = {
+      currentIndex: 0,
+      answers: new Array(QUESTIONS.length).fill(null), // stores selected option index (0-3)
+      selectedDay: 'Next Tue',
+      selectedTime: '10:00 AM',
+      latestSummaryText: '',
+      latestScore: 0,
+      latestTopBlockers: []
+    };
+
+    /* =====================================================================
+       DOM REFERENCES
+       ===================================================================== */
+    const els = {
+      viewIntro: document.getElementById('view-intro'),
+      viewQuiz: document.getElementById('view-quiz'),
+      viewResults: document.getElementById('view-results'),
+      btnHeaderRestart: document.getElementById('btn-header-restart'),
+      btnStartQuiz: document.getElementById('btn-start-quiz'),
+      btnOpenEmbed: document.getElementById('btn-open-embed'),
+
+      quizStepLabel: document.getElementById('quiz-step-label'),
+      quizPillarTag: document.getElementById('quiz-pillar-tag'),
+      quizProgressBar: document.getElementById('quiz-progressbar'),
+      quizProgressFill: document.getElementById('quiz-progress-fill'),
+      quizStepDots: document.getElementById('quiz-step-dots'),
+      questionHeading: document.getElementById('question-heading'),
+      questionSubtitle: document.getElementById('question-subtitle'),
+      optionsList: document.getElementById('options-list'),
+      insightPanel: document.getElementById('insight-panel'),
+      insightBody: document.getElementById('insight-body'),
+      insightAgilepointText: document.getElementById('insight-agilepoint-text'),
+      btnQuizBack: document.getElementById('btn-quiz-back'),
+      btnQuizNext: document.getElementById('btn-quiz-next'),
+      quizNavHint: document.getElementById('quiz-nav-hint'),
+
+      memoDate: document.getElementById('memo-date'),
+      gaugeProgress: document.getElementById('gauge-progress'),
+      gaugeScoreText: document.getElementById('gauge-score-text'),
+      tierBadge: document.getElementById('tier-badge'),
+      resultsTitle: document.getElementById('results-title'),
+      resultsSummary: document.getElementById('results-summary'),
+      pillarsBreakdown: document.getElementById('pillars-breakdown'),
+      blockersSectionTitle: document.getElementById('blockers-section-title'),
+      blockersSectionSubtitle: document.getElementById('blockers-section-subtitle'),
+      blockersGrid: document.getElementById('blockers-grid'),
+      faqList: document.getElementById('faq-list'),
+
+      btnPrintMemo: document.getElementById('btn-print-memo'),
+      btnCopyMemo: document.getElementById('btn-copy-memo'),
+      btnRetakeQuiz: document.getElementById('btn-retake-quiz'),
+      btnOpenBooking: document.getElementById('btn-open-booking'),
+      linkSandbox: document.getElementById('link-sandbox'),
+      linkCalculator: document.getElementById('link-calculator'),
+
+      modalBooking: document.getElementById('modal-booking'),
+      bookingFormWrap: document.getElementById('booking-form-wrap'),
+      bookingConfirmWrap: document.getElementById('booking-confirm-wrap'),
+      bookingPrefillBox: document.getElementById('booking-prefill-box'),
+      bookingTopic: document.getElementById('booking-topic'),
+      bookingForm: document.getElementById('booking-form'),
+      bookingName: document.getElementById('booking-name'),
+      bookingEmail: document.getElementById('booking-email'),
+      bookingCompany: document.getElementById('booking-company'),
+      errName: document.getElementById('err-name'),
+      errEmail: document.getElementById('err-email'),
+      bookingConfirmSummary: document.getElementById('booking-confirm-summary'),
+
+      modalEmbed: document.getElementById('modal-embed'),
+      embedCodeBox: document.getElementById('embed-code-box'),
+      btnCopyEmbed: document.getElementById('btn-copy-embed'),
+
+      toast: document.getElementById('toast')
+    };
+
+    /* =====================================================================
+       UTILITIES
+       ===================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toast.textContent = msg;
+      els.toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.remove('show');
+      }, 2600);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(
+          () => showToast(successMsg),
+          () => fallbackCopy(text, successMsg)
+        );
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Could not copy automatically — please copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function switchView(target) {
+      [els.viewIntro, els.viewQuiz, els.viewResults].forEach(v => v.classList.remove('active'));
+      if (target === 'intro') {
+        els.viewIntro.classList.add('active');
+        els.btnHeaderRestart.classList.add('hidden');
+      } else if (target === 'quiz') {
+        els.viewQuiz.classList.add('active');
+        els.btnHeaderRestart.classList.remove('hidden');
+      } else if (target === 'results') {
+        els.viewResults.classList.add('active');
+        els.btnHeaderRestart.classList.remove('hidden');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getStatusInfo(score) {
+      if (score <= 33) {
+        return { label: 'Critical Gap', color: '#E11D48', bg: '#FFF1F2', border: '#FECDD3', riskClass: 'risk-critical' };
+      }
+      if (score <= 67) {
+        return { label: 'Partial', color: '#D97706', bg: '#FFFBEB', border: '#FDE68A', riskClass: 'risk-partial' };
+      }
+      if (score < 100) {
+        return { label: 'Strong', color: '#0284C7', bg: '#F0F9FF', border: '#BAE6FD', riskClass: 'risk-strong' };
+      }
+      return { label: 'Governed', color: '#059669', bg: '#ECFDF5', border: '#A7F3D0', riskClass: 'risk-governed' };
+    }
+
+    function getTierInfo(score) {
+      if (score <= 39) {
+        return {
+          label: 'Blocked — High Pilot Purgatory Risk',
+          badgeClass: 'tier-rose',
+          stroke: '#E11D48',
+          title: 'High Pilot Purgatory Risk',
+          summary: `Your score indicates fundamental governance gaps that typically pause Legal, Security, or IT sign-off before production. Putting ${CONFIG.companyName}'s deterministic policy layer underneath your AI agent is the fastest way to close these gaps without rebuilding from scratch.`
+        };
+      }
+      if (score <= 69) {
+        return {
+          label: 'At Risk — Partial Guardrails',
+          badgeClass: 'tier-amber',
+          stroke: '#D97706',
+          title: 'Partial Guardrails — Sign-Off Still at Risk',
+          summary: `You have early controls in place, but inconsistent approvals, scattered logs, or tight model coupling leave your pilot vulnerable to review delays. Standardizing onto a single governed execution layer helps turn fragile workarounds into repeatable production workflows.`
+        };
+      }
+      if (score <= 89) {
+        return {
+          label: 'Nearly Ready — Needs Standardization',
+          badgeClass: 'tier-teal',
+          stroke: '#0284C7',
+          title: 'Nearly Ready for Production',
+          summary: `Your architecture already covers most core governance requirements. Closing the final 1–2 gaps below will streamline formal compliance reviews and make it easier to roll out additional AI use cases consistently.`
+        };
+      }
+      return {
+        label: 'Production Governed — Ready to Scale',
+        badgeClass: 'tier-emerald',
+        stroke: '#10B981',
+        title: 'Strong Governance Foundation',
+        summary: `Excellent work—your answers reflect strong, production-ready AI governance across all six pillars. ${CONFIG.companyName} NX v10 can help accelerate scaling that pattern across additional enterprise workflows, teams, and AI models with lower maintenance overhead.`
+      };
+    }
+
+    /* =====================================================================
+       QUIZ RENDERING
+       ===================================================================== */
+    function renderStepDots() {
+      els.quizStepDots.innerHTML = '';
+      QUESTIONS.forEach((q, idx) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'step-dot';
+        const isAnswered = state.answers[idx] !== null;
+        const isCurrent = idx === state.currentIndex;
+        // Allow jumping to current, any answered step, or the step immediately after the last answered step
+        const highestAllowed = state.answers.findIndex(a => a === null);
+        const maxJump = highestAllowed === -1 ? QUESTIONS.length - 1 : highestAllowed;
+        dot.disabled = idx > maxJump && !isAnswered;
+
+        if (isCurrent) dot.classList.add('current');
+        else if (isAnswered) dot.classList.add('completed');
+
+        dot.textContent = `Q${idx + 1}`;
+        dot.title = `${q.pillar}${isAnswered ? ' (answered)' : ''}`;
+        dot.addEventListener('click', () => {
+          state.currentIndex = idx;
+          renderQuestion();
+        });
+        els.quizStepDots.appendChild(dot);
+      });
+    }
+
+    function renderQuestion() {
+      const q = QUESTIONS[state.currentIndex];
+      const stepNum = state.currentIndex + 1;
+      const pct = Math.round((stepNum / QUESTIONS.length) * 100);
+      const selectedOptIdx = state.answers[state.currentIndex];
+
+      els.quizStepLabel.textContent = `Question ${stepNum} of ${QUESTIONS.length} · ${pct}%`;
+      els.quizPillarTag.textContent = q.pillar;
+      els.quizProgressBar.setAttribute('aria-valuenow', String(pct));
+      els.quizProgressFill.style.width = `${pct}%`;
+
+      els.questionHeading.textContent = q.question;
+      els.questionSubtitle.textContent = q.subtitle;
+
+      renderStepDots();
+
+      els.optionsList.innerHTML = '';
+      const letters = ['A', 'B', 'C', 'D'];
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-btn' + (selectedOptIdx === idx ? ' selected' : '');
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', selectedOptIdx === idx ? 'true' : 'false');
+
+        const letter = document.createElement('span');
+        letter.className = 'option-letter';
+        letter.textContent = letters[idx];
+
+        const text = document.createElement('span');
+        text.textContent = opt.text;
+
+        btn.appendChild(letter);
+        btn.appendChild(text);
+
+        btn.addEventListener('click', () => selectOption(idx));
+        els.optionsList.appendChild(btn);
+      });
+
+      // Back button label
+      els.btnQuizBack.textContent = state.currentIndex === 0 ? '← Intro' : '← Back';
+
+      // Show insight & Next button only if answered (never auto-advance)
+      if (selectedOptIdx !== null) {
+        showInsight(q);
+      } else {
+        els.insightPanel.classList.remove('visible');
+        els.btnQuizNext.classList.add('hidden');
+        els.quizNavHint.classList.remove('hidden');
+      }
+    }
+
+    function selectOption(optionIdx) {
+      state.answers[state.currentIndex] = optionIdx;
+
+      // Update selected visual state without full re-render so animation stays smooth
+      const buttons = els.optionsList.querySelectorAll('.option-btn');
+      buttons.forEach((b, i) => {
+        const isSel = i === optionIdx;
+        b.classList.toggle('selected', isSel);
+        b.setAttribute('aria-checked', isSel ? 'true' : 'false');
+      });
+
+      renderStepDots();
+      showInsight(QUESTIONS[state.currentIndex]);
+    }
+
+    function showInsight(q) {
+      els.insightBody.textContent = q.doubtText;
+      els.insightAgilepointText.textContent = ' ' + q.agilepointHelp;
+      els.insightPanel.classList.add('visible');
+
+      const isLast = state.currentIndex === QUESTIONS.length - 1;
+      els.btnQuizNext.textContent = isLast ? 'View My Gap Memo →' : 'Next Question →';
+      els.btnQuizNext.classList.remove('hidden');
+      els.quizNavHint.classList.add('hidden');
+    }
+
+    /* =====================================================================
+       RESULTS / GAP MEMO RENDERING
+       ===================================================================== */
+    function renderResults() {
+      const pillarResults = QUESTIONS.map((q, idx) => {
+        const ansIdx = state.answers[idx];
+        const score = ansIdx !== null ? q.options[ansIdx].score : 0;
+        return { ...q, score, selectedText: ansIdx !== null ? q.options[ansIdx].text : 'Not answered' };
+      });
+
+      const totalScore = Math.round(
+        pillarResults.reduce((acc, item) => acc + item.score, 0) / QUESTIONS.length
+      );
+      state.latestScore = totalScore;
+
+      const tier = getTierInfo(totalScore);
+
+      // Date
+      const today = new Date();
+      els.memoDate.textContent = today.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+
+      // Gauge animation
+      const circumference = 2 * Math.PI * 74; // ~464.96
+      els.gaugeProgress.style.stroke = tier.stroke;
+      els.gaugeProgress.style.strokeDasharray = String(circumference);
+      // Reset then animate
+      els.gaugeProgress.style.strokeDashoffset = String(circumference);
+      els.gaugeScoreText.textContent = String(totalScore);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const offset = circumference - (totalScore / 100) * circumference;
+          els.gaugeProgress.style.strokeDashoffset = String(offset);
+        });
+      });
+
+      // Tier & Summary
+      els.tierBadge.className = `tier-badge ${tier.badgeClass}`;
+      els.tierBadge.textContent = tier.label;
+      els.resultsTitle.textContent = tier.title;
+      els.resultsSummary.textContent = tier.summary;
+
+      // 6-Pillar Breakdown Bars
+      els.pillarsBreakdown.innerHTML = '';
+      pillarResults.forEach(item => {
+        const st = getStatusInfo(item.score);
+        const row = document.createElement('div');
+        row.className = 'pillar-row';
+        row.innerHTML = `
+          <div class="pillar-row-top">
+            <span class="pillar-row-name">${item.pillar}</span>
+            <span class="pillar-row-right">
+              <span class="status-chip" style="color:${st.color};background:${st.bg};border-color:${st.border};">${st.label}</span>
+              <span class="pillar-score-num tabular">${item.score}%</span>
+            </span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:0%;background:${st.color};" data-target="${item.score}"></div>
+          </div>
+        `;
+        els.pillarsBreakdown.appendChild(row);
+      });
+
+      requestAnimationFrame(() => {
+        els.pillarsBreakdown.querySelectorAll('.bar-fill').forEach(bar => {
+          bar.style.width = `${bar.dataset.target}%`;
+        });
+      });
+
+      // Top Blockers (lowest 3 pillars with score < 100, or Scaling Best Practices if all 100)
+      const imperfect = [...pillarResults]
+        .filter(p => p.score < 100)
+        .sort((a, b) => a.score - b.score)
+        .slice(0, 3);
+
+      state.latestTopBlockers = imperfect.length > 0 ? imperfect : pillarResults.slice(0, 3);
+      els.blockersGrid.innerHTML = '';
+
+      if (imperfect.length === 0) {
+        els.blockersSectionTitle.textContent = 'Scaling Best Practices for Governed Teams';
+        els.blockersSectionSubtitle.textContent = 'You scored 100 across all six pillars—here are three high-leverage ways to expand safely with AgilePoint NX v10.';
+
+        const scaleCards = [
+          {
+            title: 'Unify Multi-Model Governance',
+            why: 'As more business units adopt AI, managing separate model keys and policies per team creates drift.',
+            next: 'Standardize prompt routing, model swaps, and audit policies through one control plane.',
+            feat: 'AI Control Tower',
+            detail: 'Centralizes governance across REST, OpenAI-compatible, and native provider connectors.'
+          },
+          {
+            title: 'Accelerate Regulated Use Cases',
+            why: 'Strong governance is only effective if business teams can launch new workflows without long IT backlogs.',
+            next: 'Pilot turning existing spreadsheets or process diagrams into governed apps.',
+            feat: 'GenAI App & Process Builder',
+            detail: 'Helps teams stand up compliant workflows faster while keeping audit trails intact.'
+          },
+          {
+            title: 'Standardize Agent-to-ERP Access',
+            why: 'New MCP-compatible agents require consistent permissions and traceable approvals.',
+            next: 'Publish reusable governed workflow actions for internal teams to call via chat.',
+            feat: 'AgilePoint MCP Server',
+            detail: 'Delivers role-based access and full logging for agent-triggered ERP/CRM actions.'
+          }
+        ];
+
+        scaleCards.forEach(c => {
+          const card = document.createElement('div');
+          card.className = 'blocker-card risk-governed';
+          card.innerHTML = `
+            <div class="blocker-top">
+              <div class="blocker-name">${c.title}</div>
+              <span class="status-chip" style="color:#059669;background:#ECFDF5;border-color:#A7F3D0;">Scale</span>
+            </div>
+            <div>
+              <div class="blocker-item-label">Focus Area</div>
+              <p class="blocker-item-text">${c.why}</p>
+            </div>
+            <div>
+              <div class="blocker-item-label">Recommended Next Step</div>
+              <p class="blocker-item-text">${c.next}</p>
+            </div>
+            <div class="blocker-feature">
+              <strong>AgilePoint NX v10 Feature: ${c.feat}</strong>
+              ${c.detail}
+            </div>
+          `;
+          els.blockersGrid.appendChild(card);
+        });
+      } else {
+        els.blockersSectionTitle.textContent = 'Top Blockers & How AgilePoint Fixes Them';
+        els.blockersSectionSubtitle.textContent = `Your ${imperfect.length} lowest-scoring pillar${imperfect.length > 1 ? 's' : ''}—address these first to clear production sign-off.`;
+
+        imperfect.forEach(b => {
+          const st = getStatusInfo(b.score);
+          const card = document.createElement('div');
+          card.className = `blocker-card ${st.riskClass}`;
+          card.innerHTML = `
+            <div class="blocker-top">
+              <div class="blocker-name">${b.pillar}</div>
+              <span class="status-chip tabular" style="color:${st.color};background:${st.bg};border-color:${st.border};">${b.score}%</span>
+            </div>
+            <div>
+              <div class="blocker-item-label">Why This Blocks Sign-Off</div>
+              <p class="blocker-item-text">${b.whyBlocks}</p>
+            </div>
+            <div>
+              <div class="blocker-item-label">Recommended Next Step</div>
+              <p class="blocker-item-text">${b.nextStep}</p>
+            </div>
+            <div class="blocker-feature">
+              <strong>AgilePoint NX v10: ${b.featureName}</strong>
+              ${b.featureDetail}
+            </div>
+          `;
+          els.blockersGrid.appendChild(card);
+        });
+      }
+
+      // Build plain-text summary for "Copy Gap Summary"
+      const blockerLines = imperfect.length > 0
+        ? imperfect.map((b, i) => `  ${i + 1}. ${b.pillar} (${b.score}%) — Fix via ${b.featureName}`).join('\n')
+        : '  • All 6 pillars scored 100% (Governed) — Ready to scale.';
+
+      state.latestSummaryText = [
+        `${CONFIG.companyName} NX v10 — AI Governance Gap Memo`,
+        `Date: ${els.memoDate.textContent}`,
+        `Readiness Score: ${totalScore}/100 (${tier.label})`,
+        ``,
+        `Pillar Breakdown:`,
+        ...pillarResults.map(p => `  • ${p.pillar}: ${p.score}%`),
+        ``,
+        `Top Blockers & AgilePoint Fixes:`,
+        blockerLines,
+        ``,
+        `Note: Illustrative readiness score — not formal legal or ISO 42001 certification advice.`
+      ].join('\n');
+
+      // Populate booking modal context & topic dropdown
+      els.bookingPrefillBox.innerHTML = `
+        <strong>Attached Diagnostic Summary:</strong> Score <strong>${totalScore}/100</strong> (${tier.label}).
+        Top priority: <strong>${state.latestTopBlockers.map(b => b.pillar).join(', ')}</strong>.
+      `;
+
+      els.bookingTopic.innerHTML = '';
+      QUESTIONS.forEach(q => {
+        const opt = document.createElement('option');
+        opt.value = q.pillar;
+        opt.textContent = q.pillar;
+        els.bookingTopic.appendChild(opt);
+      });
+      if (state.latestTopBlockers[0]) {
+        els.bookingTopic.value = state.latestTopBlockers[0].pillar;
+      }
+
+      switchView('results');
+    }
+
+    /* =====================================================================
+       FAQ RENDERING
+       ===================================================================== */
+    function renderFaqs() {
+      els.faqList.innerHTML = '';
+      FAQS.forEach((item, idx) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'faq-item' + (idx === 0 ? ' open' : '');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'faq-trigger';
+        btn.setAttribute('aria-expanded', idx === 0 ? 'true' : 'false');
+        btn.innerHTML = `<span>${item.q}</span><span class="faq-icon" aria-hidden="true">+</span>`;
+
+        const content = document.createElement('div');
+        content.className = 'faq-content';
+        content.textContent = item.a;
+
+        btn.addEventListener('click', () => {
+          const isOpen = wrap.classList.toggle('open');
+          btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        wrap.appendChild(btn);
+        wrap.appendChild(content);
+        els.faqList.appendChild(wrap);
+      });
+    }
+
+    /* =====================================================================
+       MODALS & INTERACTIONS
+       ===================================================================== */
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add('open');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove('open');
+    }
+
+    function setupChipGroup(containerId, onSelect) {
+      const container = document.getElementById(containerId);
+      container.querySelectorAll('.choice-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          container.querySelectorAll('.choice-chip').forEach(c => c.classList.remove('selected'));
+          chip.classList.add('selected');
+          onSelect(chip.dataset.value);
+        });
+      });
+    }
+
+    function resetQuiz() {
+      state.currentIndex = 0;
+      state.answers = new Array(QUESTIONS.length).fill(null);
+      switchView('intro');
+    }
+
+    function initEmbedSnippet() {
+      const pageUrl = window.location.href && window.location.href.startsWith('http')
+        ? window.location.href
+        : 'https://yourdomain.com/agilepoint_ai_pilot_rescue_quiz.html';
+      const snippet = `<iframe\n  src="${pageUrl}"\n  title="AgilePoint AI Pilot Rescue Diagnostic"\n  style="width:100%;min-height:820px;border:1px solid #E2E8F0;border-radius:12px;"\n  loading="lazy"\n></iframe>`;
+      els.embedCodeBox.textContent = snippet;
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+       ===================================================================== */
+    els.btnStartQuiz.addEventListener('click', () => {
+      switchView('quiz');
+      renderQuestion();
+    });
+
+    els.btnHeaderRestart.addEventListener('click', resetQuiz);
+    els.btnRetakeQuiz.addEventListener('click', () => {
+      state.currentIndex = 0;
+      state.answers = new Array(QUESTIONS.length).fill(null);
+      switchView('quiz');
+      renderQuestion();
+    });
+
+    els.btnQuizBack.addEventListener('click', () => {
+      if (state.currentIndex === 0) {
+        switchView('intro');
+      } else {
+        state.currentIndex -= 1;
+        renderQuestion();
+      }
+    });
+
+    els.btnQuizNext.addEventListener('click', () => {
+      if (state.answers[state.currentIndex] === null) return;
+      if (state.currentIndex < QUESTIONS.length - 1) {
+        state.currentIndex += 1;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        renderResults();
+      }
+    });
+
+    els.btnPrintMemo.addEventListener('click', () => {
+      window.print();
+    });
+
+    els.btnCopyMemo.addEventListener('click', () => {
+      copyText(state.latestSummaryText, 'Gap Memo summary copied to clipboard!');
+    });
+
+    els.btnOpenBooking.addEventListener('click', () => {
+      if (CONFIG.bookingUrl && CONFIG.bookingUrl.trim() !== '') {
+        window.open(CONFIG.bookingUrl.trim(), '_blank', 'noopener,noreferrer');
+        return;
+      }
+      els.bookingFormWrap.classList.remove('hidden');
+      els.bookingConfirmWrap.classList.remove('hidden');
+      els.bookingConfirmWrap.classList.add('hidden');
+      openModal('modal-booking');
+    });
+
+    els.btnOpenEmbed.addEventListener('click', () => {
+      initEmbedSnippet();
+      openModal('modal-embed');
+    });
+
+    els.btnCopyEmbed.addEventListener('click', () => {
+      copyText(els.embedCodeBox.textContent, 'Embed iframe snippet copied!');
+    });
+
+    // Close modal buttons & backdrop clicks
+    document.querySelectorAll('[data-close-modal]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+    });
+    document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+      backdrop.addEventListener('click', e => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      }
+    });
+
+    // Booking chips & form submission
+    setupChipGroup('booking-days', val => { state.selectedDay = val; });
+    setupChipGroup('booking-times', val => { state.selectedTime = val; });
+
+    els.bookingForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = els.bookingName.value.trim();
+      const email = els.bookingEmail.value.trim();
+      const company = els.bookingCompany.value.trim();
+      const topic = els.bookingTopic.value;
+
+      const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      els.errName.classList.toggle('visible', !name);
+      els.errEmail.classList.toggle('visible', !emailValid);
+      if (!name || !emailValid) return;
+
+      els.bookingConfirmSummary.innerHTML =
+        `Thank you, <strong>${name}</strong>. Your request for <strong>${state.selectedDay} at ${state.selectedTime}</strong> ` +
+        `focused on <strong>${topic}</strong> (Score: <strong>${state.latestScore}/100</strong>` +
+        `${company ? ` &middot; ${company}` : ''}) has been recorded for <strong>${email}</strong>.`;
+
+      els.bookingFormWrap.classList.add('hidden');
+      els.bookingConfirmWrap.classList.remove('hidden');
+      els.bookingForm.reset();
+    });
+
+    // Apply CONFIG URLs to CTA links
+    els.linkSandbox.href = CONFIG.sandboxUrl || '#';
+    els.linkCalculator.href = CONFIG.calculatorUrl || '#';
+    if (!CONFIG.sandboxUrl) els.linkSandbox.classList.add('hidden');
+    if (!CONFIG.calculatorUrl) els.linkCalculator.classList.add('hidden');
+
+    // Initial render
+    renderFaqs();
+    initEmbedSnippet();
+  </script>
+</body>
+</html>
